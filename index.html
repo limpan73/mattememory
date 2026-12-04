@@ -1,7 +1,10 @@
 <!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101c35"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><title>MatteMemory</title><style>
 *{box-sizing:border-box}body{margin:0;background:#101c35;color:#fff;font-family:system-ui,sans-serif;min-height:100dvh;display:flex;justify-content:center;align-items:center;padding: max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))}main{width:min(100%,850px);text-align:center}h1{font-size:clamp(28px,5vw,48px);margin:8px}p{color:#c1cee5}button{font:inherit;color:white;border:0;border-radius:14px;background:#28456e;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:3px solid white;outline-offset:3px}.tables{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px auto;max-width:560px}.tables button{padding:18px 4px;font-size:30px;font-weight:800}.tables small{display:block;font-size:11px;font-weight:400;color:#d0def5}.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}.bar button,.actions button{padding:12px 16px}.stats{display:flex;justify-content:center;gap:18px;margin:8px 0 14px;font-weight:700}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;perspective:1000px}.card{height:min(11.5dvh,105px);min-height:44px;background:transparent;position:relative;padding:0;perspective:800px}.inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.3,.7,.3,1)}.card.answer .inner{transform:rotateY(180deg)}.face{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:13px;font-size:clamp(17px,3.8vw,34px);font-weight:800;border:2px solid #ffffff25;box-shadow:0 4px 0 #0003}.front{background:#2465bd}.back{background:#b95816;transform:rotateY(180deg)}.card.selected{outline:4px solid #ffe27a;outline-offset:2px}.card.won{opacity:0;transform:scale(.75);transition:opacity .28s,transform .28s;pointer-events:none}.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.hidden{display:none!important}#message{min-height:24px;margin:10px 0;color:#ffdf80;font-weight:700}.legend{font-size:13px} @media(orientation:landscape){.grid{grid-template-columns:repeat(6,1fr)}.card{height:min(15dvh,105px)}.face{font-size:clamp(16px,3vw,34px)}}@media(prefers-reduced-motion:reduce){.inner,.card.won{transition:none}}
 
-.addition-button{width:min(100%,560px);min-height:48px;padding:10px 18px;font-weight:800}.addition-button small{display:block;color:#d0def5;font-size:.875rem;font-weight:400}.menu-tools{display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
+.mode-options{display:grid;gap:12px;width:min(100%,560px);margin:24px auto}
+.mode-options button{min-height:54px;padding:12px 18px;font-size:1.15rem;font-weight:800}
+.mode-options small{display:block;color:#d0def5;font-size:.875rem;font-weight:400}
+.menu-tools{display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
 .menu-tools button{min-height:44px;padding:10px 18px}
 #photo-status{margin:8px 0;min-height:1.5em}
 .version{margin:4px 0 0;font-size:.875rem}
@@ -32,7 +35,18 @@
 @keyframes fall-in{from{transform:translateY(-28px) scale(1.08);opacity:0}to{transform:translateY(0)}}
 @media(max-width:370px){.bar button,.actions button{padding-inline:9px}.stats{gap:4px 8px}}
 @media(prefers-reduced-motion:reduce){.trophy,#game-over,#game-over .outcome-panel{animation:none}.confetti{display:none}}
-</style></head><body><main><section id="menu"><h1>MatteMemory</h1><p>Välj en multiplikationstabell eller öva addition.</p><button id="addition" class="addition-button">Addition<small id="addition-record">Tal från 1 till 10</small></button><div class="tables" id="tables"></div><p>Para ihop ett räkneuttryck med rätt svar.</p><div class="menu-tools"><button id="sound">Ljud: på</button><button id="pick-photos">Välj bakgrundsbilder</button></div><input id="photos" class="hidden" type="file" accept="image/*" multiple><p id="photo-status" role="status"></p><p class="version">Version 6</p></section><section id="game" class="hidden"><div class="bar"><button id="home">‹ Meny</button><strong id="title"></strong><button id="restart">Börja om</button></div><div class="stats"><span id="hearts" class="hearts" role="img"></span><span id="score"></span><span id="pairs"></span><span id="trophies"></span><span id="treasure"></span></div><div class="board">
+</style></head><body><main><section id="menu"><h1>MatteMemory</h1><div class="mode-options">
+  <button id="addition">Addition<small id="addition-record"></small></button>
+  <button id="subtraction">Subtraktion<small id="subtraction-record"></small></button>
+  <button id="multiplication">Multiplikation</button>
+</div><p>Para ihop ett räkneuttryck med rätt svar.</p><div class="menu-tools"><button id="sound">Ljud: på</button><button id="pick-photos">Välj bakgrundsbilder</button></div><input id="photos" class="hidden" type="file" accept="image/*" multiple><p id="photo-status" role="status"></p><p class="version">Version 7</p></section>
+<section id="table-menu" class="hidden">
+  <h1 id="table-title" tabindex="-1">Multiplikation</h1>
+  <p>Vilken tabell vill du träna på?</p>
+  <div class="tables" id="tables"></div>
+  <div class="actions"><button id="table-back">Tillbaka</button></div>
+</section>
+<section id="game" class="hidden"><div class="bar"><button id="home">‹ Meny</button><strong id="title"></strong><button id="restart">Börja om</button></div><div class="stats"><span id="hearts" class="hearts" role="img"></span><span id="score"></span><span id="pairs"></span><span id="trophies"></span><span id="treasure"></span></div><div class="board">
 <img id="board-image" class="board-image hidden" alt="">
 <div id="grid" class="grid"></div>
 <div id="game-over" class="outcome hidden" role="alert">
@@ -58,6 +72,11 @@ const melodies = {
         [784, .52, .72], [659, .52, .72]]
 };
 const ADDITION = 'addition';
+const SUBTRACTION = 'subtraction';
+const operations = {
+  [ADDITION]: { title: 'Addition', symbol: '+', spoken: 'plus' },
+  [SUBTRACTION]: { title: 'Subtraktion', symbol: '−', spoken: 'minus' }
+};
 let mode = 1, cards = [], first = null, busy = false, epoch = 0;
 let score = 0, pairs = 0, moves = 0, streak = 0, lives = 3, trophies = 0, treasure = 0;
 let audio, audioReady, sound = load('sound', true);
@@ -182,13 +201,22 @@ photoStore().then(saved => {
   if (!$('game').classList.contains('hidden') && !photoUrl) chooseBackground();
 }).catch(() => {});
 
-function showScreen(game) {
-  $('menu').classList.toggle('hidden', game);
-  $('game').classList.toggle('hidden', !game);
+function showScreen(active) {
+  for (const screen of ['menu', 'table-menu', 'game']) {
+    $(screen).classList.toggle('hidden', screen !== active);
+  }
 }
 
 function menu() {
   epoch++;
+  for (const gameMode of [ADDITION, SUBTRACTION]) {
+    const best = load('best' + gameMode, 0);
+    $(gameMode + '-record').textContent = best ? 'Rekord: ' + best : '';
+  }
+  showScreen('menu');
+}
+
+function chooseTable() {
   $('tables').replaceChildren();
   for (let n = 1; n <= 12; n++) {
     const button = document.createElement('button');
@@ -199,9 +227,8 @@ function menu() {
     button.onclick = () => { unlockAudio(); start(n); };
     $('tables').append(button);
   }
-  const best = load('best' + ADDITION, 0);
-  $('addition-record').textContent = best ? 'Rekord: ' + best : 'Tal från 1 till 10';
-  showScreen(false);
+  showScreen('table-menu');
+  $('table-title').focus();
 }
 
 function shuffle(items) {
@@ -213,24 +240,28 @@ function shuffle(items) {
 }
 
 function makeCards(gameMode) {
-  const addition = gameMode === ADDITION;
-  const values = addition
-    ? shuffle(Array.from({ length: 19 }, (_, i) => i + 2)).slice(0, 12)
+  const operation = operations[gameMode];
+  const firstResult = gameMode === ADDITION ? 2 : 1;
+  const values = operation
+    ? shuffle(Array.from({ length: 19 }, (_, i) => i + firstResult)).slice(0, 12)
     : Array.from({ length: 12 }, (_, i) => i + 1);
   const deck = [];
   for (const value of values) {
     let left = gameMode;
     let right = value;
-    if (addition) {
+    if (gameMode === ADDITION) {
       const min = Math.max(1, value - 10);
       const max = Math.min(10, value - 1);
       left = min + Math.floor(Math.random() * (max - min + 1));
       right = value - left;
+    } else if (gameMode === SUBTRACTION) {
+      right = 1 + Math.floor(Math.random() * Math.min(10, 20 - value));
+      left = value + right;
     }
     const problem = {
-      result: addition ? value : left * right,
-      expression: left + (addition ? ' + ' : ' × ') + right,
-      spoken: left + (addition ? ' plus ' : ' gånger ') + right
+      result: operation ? value : left * right,
+      expression: left + ' ' + (operation?.symbol ?? '×') + ' ' + right,
+      spoken: left + ' ' + (operation?.spoken ?? 'gånger') + ' ' + right
     };
     const answer = Math.random() < .5;
     deck.push({ ...problem, answer, won: false }, { ...problem, answer: !answer, won: false });
@@ -266,11 +297,12 @@ function start(gameMode) {
     $('grid').append(button);
     updateCard(card);
   });
-  $('title').textContent = mode === ADDITION ? 'Addition' : mode + ':ans tabell';
-  $('legend').textContent = 'Blå = ' + (mode === ADDITION ? 'addition' : 'multiplikation') + ' · Orange = svar';
+  const operation = operations[mode];
+  $('title').textContent = operation?.title ?? mode + ':ans tabell';
+  $('legend').textContent = 'Blå = ' + (operation?.title.toLowerCase() ?? 'multiplikation') + ' · Orange = svar';
   $('message').textContent = 'Välj två brickor';
   stats();
-  showScreen(true);
+  showScreen('game');
 }
 
 function updateCard(card) {
@@ -394,7 +426,10 @@ function pick(i) {
 
 $('home').onclick = menu;
 $('choose').onclick = menu;
+$('table-back').onclick = () => { menu(); $('multiplication').focus(); };
+$('multiplication').onclick = chooseTable;
 $('addition').onclick = () => { unlockAudio(); start(ADDITION); };
+$('subtraction').onclick = () => { unlockAudio(); start(SUBTRACTION); };
 $('restart').onclick = () => { unlockAudio(); start(mode); };
 $('again').onclick = () => { unlockAudio(); start(mode); };
 menu();
