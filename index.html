@@ -8,6 +8,15 @@
 .menu-tools button{min-height:44px;padding:10px 18px}
 #photo-status{margin:8px 0;min-height:1.5em}
 .version{margin:4px 0 0;font-size:.875rem}
+.reading{max-width:680px;margin:auto}
+.reading-lines{list-style:none;padding:0;display:grid;gap:6px;margin:12px 0;text-align:left}
+.reading-lines li{border:2px solid transparent;border-radius:12px;background:#1c3052;padding:8px 12px;font-size:clamp(1.05rem,3vw,1.4rem)}
+.reading-lines [aria-current="true"]{border-color:#ffe27a}
+.reading-count{display:block;color:#c1cee5;font-size:.875rem}
+.reading-note,.reading-status{margin:8px 0}
+.reading-note{font-size:.875rem}
+.reading-status{min-height:1.5em}
+.reading button:disabled{opacity:.55;cursor:default}
 .stats{flex-wrap:wrap;gap:4px 16px}
 .bonus-status{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;margin:0 0 10px;color:#ffe278;font-size:.875rem;font-weight:700}
 #bonus-timer{font-variant-numeric:tabular-nums}
@@ -41,12 +50,26 @@
   <button id="addition">Addition<small id="addition-record"></small></button>
   <button id="subtraction">Subtraktion<small id="subtraction-record"></small></button>
   <button id="multiplication">Multiplikation</button>
-</div><p>Para ihop ett räkneuttryck med rätt svar.</p><div class="menu-tools"><button id="sound">Ljud: på</button><button id="pick-photos">Välj bakgrundsbilder</button></div><input id="photos" class="hidden" type="file" accept="image/*" multiple><p id="photo-status" role="status"></p><p class="version">Version 11</p></section>
+  <button id="reading-mode">Högläsning</button>
+</div><div class="menu-tools"><button id="sound">Ljud: på</button><button id="pick-photos">Välj bakgrundsbilder</button></div><input id="photos" class="hidden" type="file" accept="image/*" multiple><p id="photo-status" role="status"></p><p class="version">Version 12</p></section>
 <section id="table-menu" class="hidden">
   <h1 id="table-title" tabindex="-1">Multiplikation</h1>
   <p>Vilken tabell vill du träna på?</p>
   <div class="tables" id="tables"></div>
   <div class="actions"><button id="table-back">Tillbaka</button></div>
+</section>
+<section id="reading" class="reading hidden" aria-labelledby="reading-title">
+  <div class="bar"><button id="reading-home">‹ Meny</button><strong>Högläsning</strong></div>
+  <h1 id="reading-title" tabindex="-1"></h1>
+  <p class="reading-note">Läs den markerade meningen. Rätt ord på hela sidan ger upp till 20 spelkronor.</p>
+  <p class="reading-note">När du trycker på Läs högt används mikrofonen. Webbläsarens taltjänst kan behandla rösten. MatteMemory sparar inga inspelningar.</p>
+  <ol id="reading-lines" class="reading-lines"></ol>
+  <p id="reading-status" class="reading-status" role="status"></p>
+  <div class="actions">
+    <button id="reading-listen">Läs högt</button>
+    <button id="reading-next">Hoppa över</button>
+    <button id="reading-again" class="hidden">Nästa sida</button>
+  </div>
 </section>
 <section id="game" class="hidden"><div class="bar"><button id="home">‹ Meny</button><strong id="title"></strong><button id="restart">Börja om</button></div><div class="stats"><span id="hearts" class="hearts" role="img"></span><span id="score"></span><span id="pairs"></span><span id="trophies"></span><span id="treasure"></span></div>
 <div class="bonus-status"><span id="bonus-timer" role="timer"></span><span id="next-bonus"></span></div>
@@ -85,9 +108,39 @@ const multiplicationReward = [10, 20];
 const BONUS_WINDOW_MS = 2 * 60 * 60 * 1000;
 const BONUS_STEP = 5;
 const PAIRS_PER_BOARD = 10;
+const MAX_READING_REWARD = 20;
+const readingPages = [
+  {
+    title: 'En dag vid sjön',
+    lines: ['Mira går ner till sjön med sin pappa.', 'Vid bryggan simmar tre små änder.',
+      'Mira hittar en rund sten i sanden.', 'Hon lägger stenen i sin ficka.']
+  },
+  {
+    title: 'Igge hittar hem',
+    lines: ['En liten igelkott går genom den våta trädgården.', 'Den stannar och lyssnar bakom en kruka.',
+      'Under busken ligger en hög med löv.', 'Där kryper igelkotten in och somnar.']
+  },
+  {
+    title: 'Den gula draken',
+    lines: ['Sam och Liv bygger en drake av gult papper.', 'De knyter ett långt snöre i draken.',
+      'Vinden lyfter den högt över gräset.', 'Barnen springer efter och skrattar.']
+  },
+  {
+    title: 'På biblioteket',
+    lines: ['Noor går till biblioteket efter skolan.', 'På en låg hylla hittar hon en bok om rymden.',
+      'Hon slår upp en bild på månen.', 'Sedan lånar hon boken och går hem.']
+  },
+  {
+    title: 'Frön i ett fönster',
+    lines: ['Eli fyller en liten kruka med jord.', 'Han stoppar ner ett frö och vattnar försiktigt.',
+      'Krukan får stå där solen lyser på morgonen.', 'Efter några dagar tittar ett grönt blad upp.']
+  }
+];
 let mode = 1, cards = [], first = null, busy = false, epoch = 0;
 let score = 0, pairs = 0, moves = 0, streak = 0, lives = 3, trophies = 0, treasure = 0;
 let boardBonus = 0, bonusDeadline = 0, bonusTimer;
+const SpeechRecognizer = window.SpeechRecognition || window.webkitSpeechRecognition;
+let readingPageIndex = -1, readingLine = 0, readingScores = [], recognizer;
 let audio, audioReady, sound = load('sound', true);
 let photos = [], lastPhoto, photoUrl;
 
@@ -211,13 +264,154 @@ photoStore().then(saved => {
 }).catch(() => {});
 
 function showScreen(active) {
-  for (const screen of ['menu', 'table-menu', 'game']) {
+  for (const screen of ['menu', 'table-menu', 'reading', 'game']) {
     $(screen).classList.toggle('hidden', screen !== active);
   }
 }
 
 function bestScoreKey(gameMode) {
   return 'best' + gameMode + '-' + PAIRS_PER_BOARD;
+}
+
+function words(text) {
+  return text.normalize('NFC').toLocaleLowerCase('sv-SE').match(/[\p{L}\p{M}\p{N}]+/gu) ?? [];
+}
+
+function matchingWords(expected, spoken) {
+  const found = words(spoken);
+  let previous = Array(found.length + 1).fill(0);
+  for (const word of words(expected)) {
+    const row = [0];
+    for (let i = 0; i < found.length; i++) {
+      row.push(word === found[i] ? previous[i] + 1 : Math.max(row[i], previous[i + 1]));
+    }
+    previous = row;
+  }
+  return previous[found.length];
+}
+
+function renderReading() {
+  const page = readingPages[readingPageIndex];
+  const done = readingLine === page.lines.length;
+  $('reading-lines').replaceChildren();
+  page.lines.forEach((line, i) => {
+    const item = document.createElement('li');
+    item.textContent = line;
+    if (i === readingLine) item.setAttribute('aria-current', 'true');
+    if (readingScores[i] !== undefined) {
+      const count = document.createElement('span');
+      count.className = 'reading-count';
+      count.textContent = readingScores[i] + ' av ' + words(line).length + ' rätt';
+      item.append(count);
+    }
+    $('reading-lines').append(item);
+  });
+  $('reading-listen').classList.toggle('hidden', done || !SpeechRecognizer);
+  $('reading-next').classList.toggle('hidden', done || !SpeechRecognizer);
+  $('reading-again').classList.toggle('hidden', !done);
+  $('reading-next').disabled = Boolean(recognizer);
+  $('reading-next').textContent = readingScores[readingLine] !== undefined
+    ? (readingLine === page.lines.length - 1 ? 'Visa resultat' : 'Nästa mening')
+    : 'Hoppa över';
+}
+
+function startReading() {
+  stopReading();
+  readingPageIndex = readingPageIndex < 0
+    ? Math.floor(Math.random() * readingPages.length)
+    : (readingPageIndex + 1) % readingPages.length;
+  readingLine = 0;
+  readingScores = [];
+  $('reading-title').textContent = readingPages[readingPageIndex].title;
+  $('reading-status').textContent = SpeechRecognizer
+    ? 'Tryck på Läs högt när du är redo.'
+    : 'Taligenkänning är inte tillgänglig här. Prova att öppna spelet i Safari.';
+  renderReading();
+  showScreen('reading');
+  $('reading-title').focus();
+}
+
+function stopReading() {
+  if (!recognizer) return;
+  const active = recognizer;
+  recognizer = undefined;
+  active.abort();
+  $('reading-listen').disabled = false;
+  $('reading-listen').textContent = 'Läs högt';
+}
+
+function listenToLine() {
+  if (recognizer) {
+    $('reading-listen').disabled = true;
+    $('reading-status').textContent = 'Kontrollerar orden…';
+    recognizer.stop();
+    return;
+  }
+  if (!SpeechRecognizer || readingLine >= readingPages[readingPageIndex].lines.length) return;
+  const active = new SpeechRecognizer();
+  recognizer = active;
+  active.lang = 'sv-SE';
+  active.continuous = false;
+  active.interimResults = false;
+  const line = readingPages[readingPageIndex].lines[readingLine];
+  let heard = '';
+  $('reading-listen').textContent = 'Klar med meningen';
+  $('reading-next').disabled = true;
+  $('reading-status').textContent = 'Lyssnar…';
+  active.onresult = event => {
+    heard = Array.from(event.results).filter(result => result.isFinal)
+      .map(result => result[0].transcript.trim()).join(' ');
+  };
+  function finishAttempt() {
+    if (recognizer !== active) return false;
+    recognizer = undefined;
+    $('reading-listen').disabled = false;
+    $('reading-listen').textContent = 'Läs igen';
+    renderReading();
+    return true;
+  }
+  active.onerror = event => {
+    if (!finishAttempt()) return;
+    const denied = event.error === 'not-allowed' || event.error === 'service-not-allowed';
+    $('reading-status').textContent = denied
+      ? 'Tillåt mikrofonen för webbplatsen i Safari. Kontrollera också att Siri är aktiverat.'
+      : 'Jag kunde inte tyda meningen. Prova igen.';
+  };
+  active.onend = () => {
+    if (recognizer !== active) return;
+    if (words(heard).length) {
+      const correct = matchingWords(line, heard);
+      readingScores[readingLine] = Math.max(readingScores[readingLine] ?? 0, correct);
+      $('reading-status').textContent = 'Jag hörde: ' + heard + '. ' + correct + ' av ' + words(line).length + ' rätt.';
+    } else {
+      $('reading-status').textContent = 'Jag hörde inga ord. Prova igen.';
+    }
+    finishAttempt();
+  };
+  try { active.start(); }
+  catch { active.onerror({ error: 'service-not-allowed' }); }
+}
+
+function nextReadingLine() {
+  const page = readingPages[readingPageIndex];
+  if (recognizer || readingLine >= page.lines.length) return;
+  readingScores[readingLine] ??= 0;
+  readingLine++;
+  if (readingLine === page.lines.length) {
+    const correct = readingScores.reduce((total, count) => total + count, 0);
+    const total = page.lines.reduce((count, line) => count + words(line).length, 0);
+    const reward = Math.round(MAX_READING_REWARD * correct / total);
+    treasure += reward;
+    $('reading-status').textContent = correct + ' av ' + total + ' rätt · Skatt för sidan: ' +
+      reward + ' kr · Samlad skatt: ' + treasure + ' kr';
+    unlockAudio();
+    if (reward > 0) play('win');
+  } else {
+    $('reading-listen').textContent = 'Läs högt';
+    $('reading-status').textContent = 'Läs nästa markerade mening.';
+  }
+  renderReading();
+  $(readingLine === page.lines.length ? 'reading-again' : 'reading-listen').focus();
 }
 
 function menu() {
@@ -483,6 +677,18 @@ $('table-back').onclick = () => { menu(); $('multiplication').focus(); };
 $('multiplication').onclick = chooseTable;
 $('addition').onclick = () => { unlockAudio(); start(ADDITION); };
 $('subtraction').onclick = () => { unlockAudio(); start(SUBTRACTION); };
+$('reading-mode').onclick = startReading;
+$('reading-listen').onclick = listenToLine;
+$('reading-next').onclick = nextReadingLine;
+$('reading-again').onclick = startReading;
+$('reading-home').onclick = () => { stopReading(); menu(); $('reading-mode').focus(); };
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && recognizer) {
+    stopReading();
+    renderReading();
+    $('reading-status').textContent = 'Lyssningen avbröts. Tryck på Läs högt för att fortsätta.';
+  }
+});
 $('restart').onclick = () => { resetBonusIfBoardAbandoned(); unlockAudio(); start(mode); };
 $('again').onclick = () => { unlockAudio(); start(mode); };
 menu();
