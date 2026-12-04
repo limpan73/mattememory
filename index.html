@@ -20,7 +20,7 @@
 .outcome-panel{position:relative;z-index:1;background:#101c35ed;border:1px solid #ffffff50;border-radius:20px;padding:clamp(10px,2.5dvh,26px);max-width:100%;box-shadow:0 10px 36px #0006}
 .outcome h2{margin:0;font-size:clamp(22px,6vmin,44px)}
 .outcome p{margin:7px 0 12px}
-.trophy{font-size:clamp(38px,12vmin,96px);line-height:1.1;filter:drop-shadow(0 3px 14px #ffcf52);animation:pop .55s both}
+.board-reward{color:#ffe278;font-weight:800}.trophy{font-size:clamp(38px,12vmin,96px);line-height:1.1;filter:drop-shadow(0 3px 14px #ffcf52);animation:pop .55s both}
 #game-over{background:#101c3599;animation:fade-in .28s both}
 #game-over .outcome-panel{animation:fall-in .55s both}
 .confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
@@ -31,7 +31,7 @@
 @keyframes fall-in{from{transform:translateY(-28px) scale(1.08);opacity:0}to{transform:translateY(0)}}
 @media(max-width:370px){.bar button,.actions button{padding-inline:9px}.stats{gap:4px 8px}}
 @media(prefers-reduced-motion:reduce){.trophy,#game-over,#game-over .outcome-panel{animation:none}.confetti{display:none}}
-</style></head><body><main><section id="menu"><h1>MatteMemory</h1><p>Välj en multiplikationstabell eller öva addition.</p><button id="addition" class="addition-button">Addition<small id="addition-record">Tal från 1 till 10</small></button><div class="tables" id="tables"></div><p>Para ihop ett räkneuttryck med rätt svar.</p><div class="menu-tools"><button id="sound">Ljud: på</button><button id="pick-photos">Välj bakgrundsbilder</button></div><input id="photos" class="hidden" type="file" accept="image/*" multiple><p id="photo-status" role="status"></p></section><section id="game" class="hidden"><div class="bar"><button id="home">‹ Meny</button><strong id="title"></strong><button id="restart">Börja om</button></div><div class="stats"><span id="hearts" class="hearts" role="img"></span><span id="score"></span><span id="pairs"></span><span id="trophies"></span></div><div class="board">
+</style></head><body><main><section id="menu"><h1>MatteMemory</h1><p>Välj en multiplikationstabell eller öva addition.</p><button id="addition" class="addition-button">Addition<small id="addition-record">Tal från 1 till 10</small></button><div class="tables" id="tables"></div><p>Para ihop ett räkneuttryck med rätt svar.</p><div class="menu-tools"><button id="sound">Ljud: på</button><button id="pick-photos">Välj bakgrundsbilder</button></div><input id="photos" class="hidden" type="file" accept="image/*" multiple><p id="photo-status" role="status"></p></section><section id="game" class="hidden"><div class="bar"><button id="home">‹ Meny</button><strong id="title"></strong><button id="restart">Börja om</button></div><div class="stats"><span id="hearts" class="hearts" role="img"></span><span id="score"></span><span id="pairs"></span><span id="trophies"></span><span id="treasure"></span></div><div class="board">
 <img id="board-image" class="board-image hidden" alt="">
 <div id="grid" class="grid"></div>
 <div id="game-over" class="outcome hidden" role="alert">
@@ -41,7 +41,8 @@
   <div id="confetti" class="confetti" aria-hidden="true"></div>
   <div class="outcome-panel">
     <div class="trophy" aria-hidden="true">🏆</div>
-    <h2 id="finish-title">Bra jobbat!</h2><p id="result"></p>
+    <h2 id="finish-title">Bra jobbat!</h2>
+    <p id="board-reward" class="board-reward"></p><p id="result"></p>
     <div class="actions"><button id="again">Spela igen</button><button id="choose">Välj tabell</button></div>
   </div>
 </div>
@@ -57,7 +58,7 @@ const melodies = {
 };
 const ADDITION = 'addition';
 let mode = 1, cards = [], first = null, busy = false, epoch = 0;
-let score = 0, pairs = 0, moves = 0, streak = 0, lives = 3, trophies = 0;
+let score = 0, pairs = 0, moves = 0, streak = 0, lives = 3, trophies = 0, treasure = 0;
 let audio, audioReady, sound = load('sound', true);
 let photos = [], lastPhoto, photoUrl;
 
@@ -310,11 +311,15 @@ function stats() {
   $('score').textContent = score + ' poäng';
   $('pairs').textContent = pairs + '/12 par';
   $('trophies').textContent = trophies + (trophies === 1 ? ' pokal' : ' pokaler');
+  $('treasure').textContent = 'Skatt: ' + treasure + ' kr';
 }
 
 function celebrate() {
+  const reward = 1 + Math.floor(Math.random() * 10);
+  treasure += reward;
   trophies++;
   stats();
+  $('board-reward').textContent = 'Du hittade en skatt värd ' + reward + ' kr!';
   const best = load('best' + mode, 0);
   save('best' + mode, Math.max(best, score));
   $('result').textContent = score + ' poäng · ' + moves + ' försök' + (score > best ? ' · Nytt rekord!' : '');
