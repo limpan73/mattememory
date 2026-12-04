@@ -39,7 +39,7 @@
   <button id="addition">Addition<small id="addition-record"></small></button>
   <button id="subtraction">Subtraktion<small id="subtraction-record"></small></button>
   <button id="multiplication">Multiplikation</button>
-</div><p>Para ihop ett räkneuttryck med rätt svar.</p><div class="menu-tools"><button id="sound">Ljud: på</button><button id="pick-photos">Välj bakgrundsbilder</button></div><input id="photos" class="hidden" type="file" accept="image/*" multiple><p id="photo-status" role="status"></p><p class="version">Version 7</p></section>
+</div><p>Para ihop ett räkneuttryck med rätt svar.</p><div class="menu-tools"><button id="sound">Ljud: på</button><button id="pick-photos">Välj bakgrundsbilder</button></div><input id="photos" class="hidden" type="file" accept="image/*" multiple><p id="photo-status" role="status"></p><p class="version">Version 8</p></section>
 <section id="table-menu" class="hidden">
   <h1 id="table-title" tabindex="-1">Multiplikation</h1>
   <p>Vilken tabell vill du träna på?</p>
@@ -74,9 +74,10 @@ const melodies = {
 const ADDITION = 'addition';
 const SUBTRACTION = 'subtraction';
 const operations = {
-  [ADDITION]: { title: 'Addition', symbol: '+', spoken: 'plus' },
-  [SUBTRACTION]: { title: 'Subtraktion', symbol: '−', spoken: 'minus' }
+  [ADDITION]: { title: 'Addition', symbol: '+', spoken: 'plus', reward: [1, 10] },
+  [SUBTRACTION]: { title: 'Subtraktion', symbol: '−', spoken: 'minus', reward: [5, 15] }
 };
+const multiplicationReward = [10, 20];
 let mode = 1, cards = [], first = null, busy = false, epoch = 0;
 let score = 0, pairs = 0, moves = 0, streak = 0, lives = 3, trophies = 0, treasure = 0;
 let audio, audioReady, sound = load('sound', true);
@@ -333,7 +334,8 @@ function stats() {
 }
 
 function celebrate() {
-  const reward = 1 + Math.floor(Math.random() * 10);
+  const [min, max] = operations[mode]?.reward ?? multiplicationReward;
+  const reward = min + Math.floor(Math.random() * (max - min + 1));
   treasure += reward;
   trophies++;
   stats();
