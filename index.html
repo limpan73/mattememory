@@ -1,5 +1,5 @@
 <!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101c35"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><title>MatteMemory</title><style>
-*{box-sizing:border-box}body{margin:0;background:#101c35;color:#fff;font-family:system-ui,sans-serif;min-height:100dvh;display:flex;justify-content:center;align-items:center;padding: max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))}main{width:min(100%,850px);text-align:center}h1{font-size:clamp(28px,5vw,48px);margin:8px}p{color:#c1cee5}button{font:inherit;color:white;border:0;border-radius:14px;background:#28456e;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:3px solid white;outline-offset:3px}.tables{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px auto;max-width:560px}.tables button{padding:18px 4px;font-size:30px;font-weight:800}.tables small{display:block;font-size:11px;font-weight:400;color:#d0def5}.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}.bar button,.actions button{padding:12px 16px}.stats{display:flex;justify-content:center;gap:18px;margin:8px 0 14px;font-weight:700}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;perspective:1000px}.card{height:min(11.5dvh,105px);min-height:44px;background:transparent;position:relative;padding:0;perspective:800px}.inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.3,.7,.3,1)}.card.answer .inner{transform:rotateY(180deg)}.face{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:13px;font-size:clamp(17px,3.8vw,34px);font-weight:800;border:2px solid #ffffff25;box-shadow:0 4px 0 #0003}.front{background:#2465bd}.back{background:#b95816;transform:rotateY(180deg)}.card.selected{outline:4px solid #ffe27a;outline-offset:2px}.card.won{opacity:0;transform:scale(.75);transition:opacity .28s,transform .28s;pointer-events:none}.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.hidden{display:none!important}#message{min-height:24px;margin:10px 0;color:#ffdf80;font-weight:700}.legend{font-size:13px} @media(orientation:landscape){.grid{grid-template-columns:repeat(6,1fr)}.card{height:min(15dvh,105px)}.face{font-size:clamp(16px,3vw,34px)}}@media(prefers-reduced-motion:reduce){.inner,.card.won{transition:none}}
+*{box-sizing:border-box}body{margin:0;background:#101c35;color:#fff;font-family:system-ui,sans-serif;min-height:100dvh;display:flex;justify-content:center;align-items:center;padding: max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))}main{width:min(100%,850px);text-align:center}h1{font-size:clamp(28px,5vw,48px);margin:8px}p{color:#c1cee5}button{font:inherit;color:white;border:0;border-radius:14px;background:#28456e;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:3px solid white;outline-offset:3px}.tables{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px auto;max-width:560px}.tables button{padding:18px 4px;font-size:30px;font-weight:800}.tables small{display:block;font-size:11px;font-weight:400;color:#d0def5}.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}.bar button,.actions button{padding:12px 16px}.stats{display:flex;justify-content:center;gap:18px;margin:8px 0 14px;font-weight:700}.grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;perspective:1000px}.card{height:min(11.5dvh,105px);min-height:44px;background:transparent;position:relative;padding:0;perspective:800px}.inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.3,.7,.3,1)}.card.answer .inner{transform:rotateY(180deg)}.face{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:13px;font-size:clamp(17px,3.8vw,34px);font-weight:800;border:2px solid #ffffff25;box-shadow:0 4px 0 #0003}.front{background:#2465bd}.back{background:#b95816;transform:rotateY(180deg)}.card.selected{outline:4px solid #ffe27a;outline-offset:2px}.card.won{opacity:0;transform:scale(.75);transition:opacity .28s,transform .28s;pointer-events:none}.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.hidden{display:none!important}#message{min-height:24px;margin:10px 0;color:#ffdf80;font-weight:700}.legend{font-size:13px} @media(orientation:landscape){.card{height:min(15dvh,105px)}.face{font-size:clamp(16px,3vw,34px)}}@media(prefers-reduced-motion:reduce){.inner,.card.won{transition:none}}
 
 .mode-options{display:grid;gap:12px;width:min(100%,560px);margin:24px auto}
 .mode-options button{min-height:54px;padding:12px 18px;font-size:1.15rem;font-weight:800}
@@ -35,13 +35,13 @@
 @keyframes pop{from{transform:scale(.3) rotate(-12deg);opacity:0}70%{transform:scale(1.15)}to{transform:scale(1)}}
 @keyframes fade-in{from{opacity:0}}
 @keyframes fall-in{from{transform:translateY(-28px) scale(1.08);opacity:0}to{transform:translateY(0)}}
-@media(max-width:370px){.bar button,.actions button{padding-inline:9px}.stats{gap:4px 8px}}
+@media(max-width:370px){.face{font-size:.875rem}.bar button,.actions button{padding-inline:9px}.stats{gap:4px 8px}}
 @media(prefers-reduced-motion:reduce){.trophy,#game-over,#game-over .outcome-panel{animation:none}.confetti{display:none}}
 </style></head><body><main><section id="menu"><h1>MatteMemory</h1><div class="mode-options">
   <button id="addition">Addition<small id="addition-record"></small></button>
   <button id="subtraction">Subtraktion<small id="subtraction-record"></small></button>
   <button id="multiplication">Multiplikation</button>
-</div><p>Para ihop ett räkneuttryck med rätt svar.</p><div class="menu-tools"><button id="sound">Ljud: på</button><button id="pick-photos">Välj bakgrundsbilder</button></div><input id="photos" class="hidden" type="file" accept="image/*" multiple><p id="photo-status" role="status"></p><p class="version">Version 10</p></section>
+</div><p>Para ihop ett räkneuttryck med rätt svar.</p><div class="menu-tools"><button id="sound">Ljud: på</button><button id="pick-photos">Välj bakgrundsbilder</button></div><input id="photos" class="hidden" type="file" accept="image/*" multiple><p id="photo-status" role="status"></p><p class="version">Version 11</p></section>
 <section id="table-menu" class="hidden">
   <h1 id="table-title" tabindex="-1">Multiplikation</h1>
   <p>Vilken tabell vill du träna på?</p>
@@ -84,6 +84,7 @@ const operations = {
 const multiplicationReward = [10, 20];
 const BONUS_WINDOW_MS = 2 * 60 * 60 * 1000;
 const BONUS_STEP = 5;
+const PAIRS_PER_BOARD = 10;
 let mode = 1, cards = [], first = null, busy = false, epoch = 0;
 let score = 0, pairs = 0, moves = 0, streak = 0, lives = 3, trophies = 0, treasure = 0;
 let boardBonus = 0, bonusDeadline = 0, bonusTimer;
@@ -215,11 +216,15 @@ function showScreen(active) {
   }
 }
 
+function bestScoreKey(gameMode) {
+  return 'best' + gameMode + '-' + PAIRS_PER_BOARD;
+}
+
 function menu() {
   resetBonusIfBoardAbandoned();
   epoch++;
   for (const gameMode of [ADDITION, SUBTRACTION]) {
-    const best = load('best' + gameMode, 0);
+    const best = load(bestScoreKey(gameMode), 0);
     $(gameMode + '-record').textContent = best ? 'Rekord: ' + best : '';
   }
   showScreen('menu');
@@ -230,7 +235,7 @@ function chooseTable() {
   for (const n of [2, 3, 4, 5, 6, 7, 8, 9, 11, 12]) {
     const button = document.createElement('button');
     const caption = document.createElement('small');
-    const best = load('best' + n, 0);
+    const best = load(bestScoreKey(n), 0);
     caption.textContent = best ? 'Rekord: ' + best : 'Spela';
     button.append(String(n), caption);
     button.onclick = () => { unlockAudio(); start(n); };
@@ -251,9 +256,10 @@ function shuffle(items) {
 function makeCards(gameMode) {
   const operation = operations[gameMode];
   const firstResult = gameMode === ADDITION ? 2 : 1;
-  const values = operation
-    ? shuffle(Array.from({ length: 19 }, (_, i) => i + firstResult)).slice(0, 12)
+  const candidates = operation
+    ? Array.from({ length: 19 }, (_, i) => i + firstResult)
     : Array.from({ length: 12 }, (_, i) => i + 1);
+  const values = shuffle(candidates).slice(0, PAIRS_PER_BOARD);
   const deck = [];
   for (const value of values) {
     let left = gameMode;
@@ -337,7 +343,7 @@ function stats() {
     hearts.append(heart);
   }
   $('score').textContent = score + ' poäng';
-  $('pairs').textContent = pairs + '/12 par';
+  $('pairs').textContent = pairs + '/' + PAIRS_PER_BOARD + ' par';
   $('trophies').textContent = trophies + (trophies === 1 ? ' pokal' : ' pokaler');
   $('treasure').textContent = 'Skatt: ' + treasure + ' kr';
 }
@@ -365,7 +371,7 @@ function startBonusWindow() {
 }
 
 function resetBonusIfBoardAbandoned() {
-  if (!$('game').classList.contains('hidden') && lives > 0 && pairs < 12) {
+  if (!$('game').classList.contains('hidden') && lives > 0 && pairs < PAIRS_PER_BOARD) {
     boardBonus = 0;
     showBonusStatus();
   }
@@ -382,8 +388,9 @@ function celebrate() {
   $('earned-bonus').textContent = boardBonus ? '(+' + boardBonus + ' kr i bonus)' : '';
   if (bonusDeadline) boardBonus += BONUS_STEP;
   showBonusStatus();
-  const best = load('best' + mode, 0);
-  save('best' + mode, Math.max(best, score));
+  const key = bestScoreKey(mode);
+  const best = load(key, 0);
+  save(key, Math.max(best, score));
   $('result').textContent = score + ' poäng · ' + moves + ' försök' + (score > best ? ' · Nytt rekord!' : '');
   const colors = ['#ffe278', '#ff89ad', '#86dbff', '#a8f69a'];
   for (let i = 0; i < 42; i++) {
@@ -462,7 +469,7 @@ function pick(i) {
       });
       return;
     }
-    if (pairs === 12) {
+    if (pairs === PAIRS_PER_BOARD) {
       after(330, celebrate);
       return;
     }
