@@ -1,5 +1,5 @@
 // Keep this version in sync with the number in the main menu.
-const CACHE = 'mattememory-v8';
+const CACHE = 'mattememory-v9';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
 
 self.addEventListener('install', event => {

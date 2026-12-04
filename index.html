@@ -39,7 +39,7 @@
   <button id="addition">Addition<small id="addition-record"></small></button>
   <button id="subtraction">Subtraktion<small id="subtraction-record"></small></button>
   <button id="multiplication">Multiplikation</button>
-</div><p>Para ihop ett räkneuttryck med rätt svar.</p><div class="menu-tools"><button id="sound">Ljud: på</button><button id="pick-photos">Välj bakgrundsbilder</button></div><input id="photos" class="hidden" type="file" accept="image/*" multiple><p id="photo-status" role="status"></p><p class="version">Version 8</p></section>
+</div><p>Para ihop ett räkneuttryck med rätt svar.</p><div class="menu-tools"><button id="sound">Ljud: på</button><button id="pick-photos">Välj bakgrundsbilder</button></div><input id="photos" class="hidden" type="file" accept="image/*" multiple><p id="photo-status" role="status"></p><p class="version">Version 9</p></section>
 <section id="table-menu" class="hidden">
   <h1 id="table-title" tabindex="-1">Multiplikation</h1>
   <p>Vilken tabell vill du träna på?</p>
@@ -219,7 +219,7 @@ function menu() {
 
 function chooseTable() {
   $('tables').replaceChildren();
-  for (let n = 1; n <= 12; n++) {
+  for (const n of [2, 3, 4, 5, 6, 7, 8, 9, 11, 12]) {
     const button = document.createElement('button');
     const caption = document.createElement('small');
     const best = load('best' + n, 0);
