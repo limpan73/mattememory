@@ -1,4 +1,4 @@
-const CACHE = 'mattememory-v2';
+const CACHE = 'mattememory-v3';
 const ASSETS = ['./', './index.html', './manifest.json', './icon.png'];
 
 self.addEventListener('install', event => {
