@@ -1,5 +1,392 @@
 <!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#101c35"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon.png"><title>MatteMemory</title><style>
-*{box-sizing:border-box}body{margin:0;background:#101c35;color:#fff;font-family:system-ui,sans-serif;min-height:100dvh;display:flex;justify-content:center;align-items:center;padding: max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))}main{width:min(100%,850px);text-align:center}h1{font-size:clamp(28px,5vw,48px);margin:8px}p{color:#c1cee5}button{font:inherit;color:white;border:0;border-radius:14px;background:#28456e;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:3px solid white;outline-offset:3px}.tables{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px auto;max-width:560px}.tables button{padding:18px 4px;font-size:30px;font-weight:800}.tables small{display:block;font-size:11px;font-weight:400;color:#d0def5}.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}.bar button,.actions button{padding:12px 16px}.stats{display:flex;justify-content:center;gap:18px;margin:8px 0 14px;font-weight:700}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;perspective:1000px}.card{height:min(11.5dvh,105px);min-height:44px;background:transparent;position:relative;padding:0;perspective:800px}.inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.3,.7,.3,1)}.card.answer .inner{transform:rotateY(180deg)}.face{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:13px;font-size:clamp(17px,3.8vw,34px);font-weight:800;border:2px solid #ffffff25;box-shadow:0 4px 0 #0003}.front{background:#2465bd}.back{background:#b95816;transform:rotateY(180deg)}.card.selected{outline:4px solid #ffe27a;outline-offset:2px}.card.won{opacity:0;transform:scale(.75);transition:opacity .28s,transform .28s;pointer-events:none}.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.hidden{display:none!important}#message{min-height:24px;margin:10px 0;color:#ffdf80;font-weight:700}#finish{padding:25px;background:#1c3052;border-radius:20px}#finish h2{font-size:36px;margin:0}.legend{font-size:13px} @media(orientation:landscape){.grid{grid-template-columns:repeat(6,1fr)}.card{height:min(15dvh,105px)}.face{font-size:clamp(16px,3vw,34px)}}@media(prefers-reduced-motion:reduce){.inner,.card.won{transition:none}}
-</style></head><body><main><section id="menu"><h1>MatteMemory</h1><p>Vilken tabell vill du träna på?</p><div class="tables" id="tables"></div><p>Hitta en multiplikation och dess svar. Välj två kort för att vända dem!</p><button id="sound" style="padding:12px 20px">Ljud: på</button></section><section id="game" class="hidden"><div class="bar"><button id="home">‹ Tabeller</button><strong id="title"></strong><button id="restart">Börja om</button></div><div class="stats"><span id="score"></span><span id="pairs"></span><span id="moves"></span></div><div id="grid" class="grid"></div><div id="message" aria-live="polite"></div><div class="legend">Blå = multiplikation · Orange = svar</div></section><section id="finish" class="hidden"><h2>Alla par hittade!</h2><p id="result"></p><div class="actions"><button id="again">Spela igen</button><button id="choose">Välj tabell</button></div></section></main><script>
-const $=id=>document.getElementById(id);let table=1,cards=[],first=null,busy=false,score=0,pairs=0,moves=0,streak=0,epoch=0,audio;let sound=true;function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}sound=load('sound',true);function soundLabel(){$('sound').textContent='Ljud: '+(sound?'på':'av')}soundLabel();$('sound').onclick=()=>{sound=!sound;save('sound',sound);soundLabel()};function tone(){if(!sound)return;try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume();[523,659,784].forEach((f,i)=>{let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+i*.08;o.frequency.value=f;g.gain.setValueAtTime(.055,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.19)})}catch{}}function show(id){for(const x of ['menu','game','finish'])$(x).classList.toggle('hidden',x!==id)}function menu(){epoch++;busy=false;first=null;$('tables').replaceChildren();for(let n=1;n<=12;n++){let b=document.createElement('button');b.innerHTML=n+'<small>'+ (load('best'+n,0)?'Rekord: '+load('best'+n,0):'Spela')+'</small>';b.onclick=()=>start(n);$('tables').append(b)}show('menu')}function shuffle(a){for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}function start(n){epoch++;table=n;first=null;busy=false;score=pairs=moves=streak=0;cards=[];for(let i=1;i<=12;i++)for(let j=0;j<2;j++)cards.push({factor:i,answer:Math.random()<.5,won:false});shuffle(cards);$('grid').replaceChildren();cards.forEach((c,i)=>{let b=document.createElement('button');b.className='card';b.innerHTML=`<span class="inner"><span class="face front">${n} × ${c.factor}</span><span class="face back">${n*c.factor}</span></span>`;c.el=b;b.onclick=()=>pick(i);$('grid').append(b);update(c)});$('title').textContent=n+':ans tabell';$('message').textContent='Välj två kort';stats();show('game')}function update(c){c.el.classList.toggle('answer',c.answer);c.el.setAttribute('aria-label',c.answer?String(table*c.factor):`${table} gånger ${c.factor}`)}function stats(){$('score').textContent=score+' poäng';$('pairs').textContent=pairs+'/12 par';$('moves').textContent=moves+' försök'}function pick(i){if(busy||cards[i].won)return;let c=cards[i];if(first===i){c.el.classList.remove('selected');first=null;return}if(first===null){first=i;c.el.classList.add('selected');return}let a=cards[first];first=null;busy=true;let token=epoch;let match=a.factor===c.factor&&a.answer!==c.answer;a.el.classList.remove('selected');a.answer=!a.answer;c.answer=!c.answer;update(a);update(c);moves++;$('message').textContent='';stats();setTimeout(()=>{if(token!==epoch)return;if(match){a.won=c.won=true;for(let x of [a,c]){x.el.classList.add('won');x.el.disabled=true}pairs++;streak++;let gain=100+Math.min(streak-1,5)*20;score+=gain;tone();$('message').textContent='Rätt! +'+gain+' poäng';stats()}else{streak=0;$('message').textContent='Välj två nya kort'}busy=false;if(pairs===12){busy=true;setTimeout(()=>{if(token!==epoch)return;let best=load('best'+table,0);save('best'+table,Math.max(best,score));$('result').textContent=`${table}:ans tabell · ${score} poäng · ${moves} försök`+(score>best?' · Nytt rekord!':'');show('finish')},550)}},450)}$('home').onclick=menu;$('choose').onclick=menu;$('restart').onclick=()=>start(table);$('again').onclick=()=>start(table);menu();if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+*{box-sizing:border-box}body{margin:0;background:#101c35;color:#fff;font-family:system-ui,sans-serif;min-height:100dvh;display:flex;justify-content:center;align-items:center;padding: max(12px,env(safe-area-inset-top)) 16px max(12px,env(safe-area-inset-bottom))}main{width:min(100%,850px);text-align:center}h1{font-size:clamp(28px,5vw,48px);margin:8px}p{color:#c1cee5}button{font:inherit;color:white;border:0;border-radius:14px;background:#28456e;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}button:focus-visible{outline:3px solid white;outline-offset:3px}.tables{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px auto;max-width:560px}.tables button{padding:18px 4px;font-size:30px;font-weight:800}.tables small{display:block;font-size:11px;font-weight:400;color:#d0def5}.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}.bar button,.actions button{padding:12px 16px}.stats{display:flex;justify-content:center;gap:18px;margin:8px 0 14px;font-weight:700}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;perspective:1000px}.card{height:min(11.5dvh,105px);min-height:44px;background:transparent;position:relative;padding:0;perspective:800px}.inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.3,.7,.3,1)}.card.answer .inner{transform:rotateY(180deg)}.face{position:absolute;inset:0;display:grid;place-items:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:13px;font-size:clamp(17px,3.8vw,34px);font-weight:800;border:2px solid #ffffff25;box-shadow:0 4px 0 #0003}.front{background:#2465bd}.back{background:#b95816;transform:rotateY(180deg)}.card.selected{outline:4px solid #ffe27a;outline-offset:2px}.card.won{opacity:0;transform:scale(.75);transition:opacity .28s,transform .28s;pointer-events:none}.actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}.hidden{display:none!important}#message{min-height:24px;margin:10px 0;color:#ffdf80;font-weight:700}.legend{font-size:13px} @media(orientation:landscape){.grid{grid-template-columns:repeat(6,1fr)}.card{height:min(15dvh,105px)}.face{font-size:clamp(16px,3vw,34px)}}@media(prefers-reduced-motion:reduce){.inner,.card.won{transition:none}}
+
+.menu-tools{display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
+.menu-tools button{min-height:44px;padding:10px 18px}
+#photo-status{margin:8px 0;min-height:1.5em}
+.stats{flex-wrap:wrap;gap:4px 16px}
+.hearts{display:inline-flex;gap:3px;color:#ff778e;font-size:1.15em;line-height:1.2}
+.heart-lost{color:#a7b3c9}
+.board{position:relative;overflow:hidden;border-radius:16px;isolation:isolate;background:#28456e}
+.board-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.board::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 30% 20%,#ffc567,transparent 58%),linear-gradient(140deg,#186fb2,#59429a 55%,#e4835d)}
+.grid{position:relative;gap:0;perspective:none}
+.card{border-radius:0;background:#101c35}
+.card .inner{inset:3px}
+.card.selected{outline:none;z-index:1}
+.card.selected .face,.card:focus-visible .face{border-color:#ffe27a;box-shadow:inset 0 0 0 2px #ffe27a}
+.card:focus-visible{outline:none;z-index:2}
+.outcome{position:absolute;z-index:3;inset:0;display:grid;place-items:center;padding:12px}
+.outcome-panel{position:relative;z-index:1;background:#101c35ed;border:1px solid #ffffff50;border-radius:20px;padding:clamp(10px,2.5dvh,26px);max-width:100%;box-shadow:0 10px 36px #0006}
+.outcome h2{margin:0;font-size:clamp(22px,6vmin,44px)}
+.outcome p{margin:7px 0 12px}
+.trophy{font-size:clamp(38px,12vmin,96px);line-height:1.1;filter:drop-shadow(0 3px 14px #ffcf52);animation:pop .55s both}
+#game-over{background:#101c3599;animation:fade-in .28s both}
+#game-over .outcome-panel{animation:fall-in .55s both}
+.confetti{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.confetti i{position:absolute;top:-18px;left:var(--left);width:9px;height:15px;background:var(--color);animation:confetti var(--duration) var(--delay) linear 2 both}
+@keyframes confetti{to{transform:translate(var(--drift),80dvh) rotate(620deg)}}
+@keyframes pop{from{transform:scale(.3) rotate(-12deg);opacity:0}70%{transform:scale(1.15)}to{transform:scale(1)}}
+@keyframes fade-in{from{opacity:0}}
+@keyframes fall-in{from{transform:translateY(-28px) scale(1.08);opacity:0}to{transform:translateY(0)}}
+@media(max-width:370px){.bar button,.actions button{padding-inline:9px}.stats{gap:4px 8px}}
+@media(prefers-reduced-motion:reduce){.trophy,#game-over,#game-over .outcome-panel{animation:none}.confetti{display:none}}
+</style></head><body><main><section id="menu"><h1>MatteMemory</h1><p>Vilken tabell vill du träna på?</p><div class="tables" id="tables"></div><p>Hitta en multiplikation och dess svar. Välj två kort för att vända dem!</p><div class="menu-tools"><button id="sound">Ljud: på</button><button id="pick-photos">Välj bakgrundsbilder</button></div><input id="photos" class="hidden" type="file" accept="image/*" multiple><p id="photo-status" role="status"></p></section><section id="game" class="hidden"><div class="bar"><button id="home">‹ Tabeller</button><strong id="title"></strong><button id="restart">Börja om</button></div><div class="stats"><span id="hearts" class="hearts" role="img"></span><span id="score"></span><span id="pairs"></span><span id="trophies"></span></div><div class="board">
+<img id="board-image" class="board-image hidden" alt="">
+<div id="grid" class="grid"></div>
+<div id="game-over" class="outcome hidden" role="alert">
+  <div class="outcome-panel"><h2>Game Over</h2><p>En ny bräda börjar snart.</p></div>
+</div>
+<div id="finish" class="outcome hidden" role="region" aria-labelledby="finish-title">
+  <div id="confetti" class="confetti" aria-hidden="true"></div>
+  <div class="outcome-panel">
+    <div class="trophy" aria-hidden="true">🏆</div>
+    <h2 id="finish-title">Bra jobbat!</h2><p id="result"></p>
+    <div class="actions"><button id="again">Spela igen</button><button id="choose">Välj tabell</button></div>
+  </div>
+</div>
+</div><div id="message" aria-live="polite"></div><div class="legend">Blå = multiplikation · Orange = svar</div></section></main><script>
+
+const $ = id => document.getElementById(id);
+const melodies = {
+  correct: [[523, 0, .13], [659, .07, .13], [784, .14, .2]],
+  wrong: [[155, 0, .21]],
+  over: [[392, 0, .4], [330, .39, .42], [262, .8, .45], [196, 1.24, .73]],
+  win: [[523, 0, .18], [659, .16, .18], [784, .32, .2], [1047, .52, .72],
+        [784, .52, .72], [659, .52, .72]]
+};
+let table = 1, cards = [], first = null, busy = false, epoch = 0;
+let score = 0, pairs = 0, moves = 0, streak = 0, lives = 3, trophies = 0;
+let audio, audioReady, sound = load('sound', true);
+let photos = [], lastPhoto, photoUrl;
+
+function load(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; }
+  catch { return fallback; }
+}
+
+function save(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch {}
+}
+
+function unlockAudio() {
+  if (!sound) return;
+  try {
+    audio ??= new (window.AudioContext || window.webkitAudioContext)();
+    audioReady = audio.resume().catch(() => {});
+  } catch {}
+}
+
+async function play(name, token = epoch) {
+  await audioReady;
+  if (!sound || token !== epoch || audio?.state !== 'running') return;
+  for (const [frequency, offset, duration] of melodies[name]) {
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    const time = audio.currentTime + offset;
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(.001, time);
+    gain.gain.exponentialRampToValueAtTime(name === 'wrong' ? .025 : .045, time + .025);
+    gain.gain.exponentialRampToValueAtTime(.001, time + duration);
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+    oscillator.start(time);
+    oscillator.stop(time + duration);
+  }
+}
+
+function soundLabel() {
+  $('sound').textContent = 'Ljud: ' + (sound ? 'på' : 'av');
+  $('sound').setAttribute('aria-pressed', String(sound));
+}
+
+$('sound').onclick = () => {
+  sound = !sound;
+  save('sound', sound);
+  soundLabel();
+  if (sound) unlockAudio();
+  else if (audio) audio.suspend().catch(() => {});
+};
+soundLabel();
+
+function photoStore(files) {
+  return new Promise((resolve, reject) => {
+    const open = indexedDB.open('mattememory-photos', 1);
+    open.onupgradeneeded = () => open.result.createObjectStore('backgrounds');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('backgrounds', files ? 'readwrite' : 'readonly');
+      const store = tx.objectStore('backgrounds');
+      const request = files ? store.put(files, 'selected') : store.get('selected');
+      tx.oncomplete = () => {
+        db.close();
+        resolve(files ? undefined : request.result ?? []);
+      };
+      tx.onabort = () => {
+        db.close();
+        reject(tx.error);
+      };
+    };
+  });
+}
+
+function photoStatus() {
+  $('photo-status').textContent = photos.length
+    ? photos.length + (photos.length === 1 ? ' bakgrundsbild sparad på enheten.' : ' bakgrundsbilder sparade på enheten.')
+    : '';
+}
+
+function chooseBackground() {
+  const img = $('board-image');
+  img.classList.add('hidden');
+  img.removeAttribute('src');
+  if (photoUrl) URL.revokeObjectURL(photoUrl);
+  photoUrl = undefined;
+  const alternatives = photos.filter(photo => photo !== lastPhoto);
+  const candidates = alternatives.length ? alternatives : photos;
+  lastPhoto = candidates[Math.floor(Math.random() * candidates.length)];
+  if (lastPhoto) {
+    const url = URL.createObjectURL(lastPhoto);
+    photoUrl = url;
+    img.onload = () => {
+      if (photoUrl === url && img.currentSrc === url) img.classList.remove('hidden');
+    };
+    img.src = url;
+  }
+}
+
+$('pick-photos').onclick = () => $('photos').click();
+$('photos').onchange = async () => {
+  const files = Array.from($('photos').files).filter(file => file.type.startsWith('image/') || !file.type);
+  $('photos').value = '';
+  if (!files.length) return;
+  $('pick-photos').disabled = true;
+  try {
+    await photoStore(files);
+    photos = files;
+    photoStatus();
+  } catch {
+    $('photo-status').textContent = 'Bilderna kunde inte sparas. Prova att välja färre bilder.';
+  } finally {
+    $('pick-photos').disabled = false;
+  }
+};
+
+photoStore().then(saved => {
+  photos = saved;
+  photoStatus();
+  if (!$('game').classList.contains('hidden') && !photoUrl) chooseBackground();
+}).catch(() => {});
+
+function showScreen(game) {
+  $('menu').classList.toggle('hidden', game);
+  $('game').classList.toggle('hidden', !game);
+}
+
+function menu() {
+  epoch++;
+  $('tables').replaceChildren();
+  for (let n = 1; n <= 12; n++) {
+    const button = document.createElement('button');
+    const caption = document.createElement('small');
+    const best = load('best' + n, 0);
+    caption.textContent = best ? 'Rekord: ' + best : 'Spela';
+    button.append(String(n), caption);
+    button.onclick = () => { unlockAudio(); start(n); };
+    $('tables').append(button);
+  }
+  showScreen(false);
+}
+
+function makeCards() {
+  const deck = [];
+  for (let factor = 1; factor <= 12; factor++) {
+    const answer = Math.random() < .5;
+    deck.push({ factor, answer, won: false }, { factor, answer: !answer, won: false });
+  }
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+
+function isMatch(a, b) {
+  return a.factor === b.factor && a.answer !== b.answer;
+}
+
+function restorePlayablePair(deck, a, b) {
+  const remaining = deck.filter(card => !card.won);
+  const seen = new Map();
+  for (const card of remaining) {
+    if (seen.has(card.factor) && seen.get(card.factor) !== card.answer) return null;
+    seen.set(card.factor, card.answer);
+  }
+  // With only two cards left they must already be a match before the move.
+  // Otherwise at least one remaining card was outside this move.
+  const unpicked = remaining.filter(card => card !== a && card !== b);
+  const card = unpicked[Math.floor(Math.random() * unpicked.length)];
+  if (card) card.answer = !card.answer;
+  return card ?? null;
+}
+
+function start(n) {
+  epoch++;
+  table = n;
+  first = null;
+  busy = false;
+  score = pairs = moves = streak = 0;
+  lives = 3;
+  cards = makeCards();
+  $('game-over').classList.add('hidden');
+  $('finish').classList.add('hidden');
+  $('confetti').replaceChildren();
+  chooseBackground();
+  $('grid').replaceChildren();
+  cards.forEach((card, i) => {
+    const button = document.createElement('button');
+    button.className = 'card';
+    button.setAttribute('aria-pressed', 'false');
+    button.innerHTML = '<span class="inner" aria-hidden="true"><span class="face front">' +
+      n + ' × ' + card.factor + '</span><span class="face back">' + n * card.factor + '</span></span>';
+    card.el = button;
+    button.onclick = () => pick(i);
+    $('grid').append(button);
+    updateCard(card);
+  });
+  $('title').textContent = n + ':ans tabell';
+  $('message').textContent = 'Välj två brickor';
+  stats();
+  showScreen(true);
+}
+
+function updateCard(card) {
+  card.el.classList.toggle('answer', card.answer);
+  card.el.setAttribute('aria-label', card.answer ? String(table * card.factor) : table + ' gånger ' + card.factor);
+}
+
+function select(card, selected) {
+  card.el.classList.toggle('selected', selected);
+  card.el.setAttribute('aria-pressed', String(selected));
+}
+
+function stats() {
+  const hearts = $('hearts');
+  hearts.setAttribute('aria-label', lives + ' av 3 liv');
+  hearts.replaceChildren();
+  for (let i = 0; i < 3; i++) {
+    const heart = document.createElement('span');
+    heart.textContent = i < lives ? '♥' : '♡';
+    heart.classList.toggle('heart-lost', i >= lives);
+    heart.setAttribute('aria-hidden', 'true');
+    hearts.append(heart);
+  }
+  $('score').textContent = score + ' poäng';
+  $('pairs').textContent = pairs + '/12 par';
+  $('trophies').textContent = trophies + (trophies === 1 ? ' pokal' : ' pokaler');
+}
+
+function celebrate() {
+  trophies++;
+  stats();
+  const best = load('best' + table, 0);
+  save('best' + table, Math.max(best, score));
+  $('result').textContent = score + ' poäng · ' + moves + ' försök' + (score > best ? ' · Nytt rekord!' : '');
+  const colors = ['#ffe278', '#ff89ad', '#86dbff', '#a8f69a'];
+  for (let i = 0; i < 42; i++) {
+    const piece = document.createElement('i');
+    piece.style.setProperty('--left', Math.random() * 100 + '%');
+    piece.style.setProperty('--drift', Math.random() * 160 - 80 + 'px');
+    piece.style.setProperty('--delay', Math.random() + 's');
+    piece.style.setProperty('--duration', 1.4 + Math.random() * 1.4 + 's');
+    piece.style.setProperty('--color', colors[i % colors.length]);
+    $('confetti').append(piece);
+  }
+  $('finish').classList.remove('hidden');
+  $('again').focus();
+  play('win');
+}
+
+function after(ms, callback) {
+  const token = epoch;
+  setTimeout(() => { if (epoch === token) callback(); }, ms);
+}
+
+function pick(i) {
+  const card = cards[i];
+  if (busy || card.won) return;
+  unlockAudio();
+  if (first === card) {
+    select(card, false);
+    first = null;
+    return;
+  }
+  select(card, true);
+  if (!first) {
+    first = card;
+    return;
+  }
+  const a = first;
+  first = null;
+  busy = true;
+  const match = isMatch(a, card);
+  for (const picked of [a, card]) {
+    picked.answer = !picked.answer;
+    updateCard(picked);
+  }
+  moves++;
+  after(450, () => {
+    select(a, false);
+    select(card, false);
+    if (match) {
+      for (const picked of [a, card]) {
+        picked.won = true;
+        picked.el.classList.add('won');
+        picked.el.disabled = true;
+      }
+      pairs++;
+      streak++;
+      const gain = 100 + Math.min(streak - 1, 5) * 20;
+      score += gain;
+      $('message').textContent = 'Rätt! +' + gain + ' poäng';
+      play('correct');
+    } else {
+      streak = 0;
+      lives--;
+      $('message').textContent = 'Fel par. Ett liv försvann.';
+      play('wrong');
+    }
+    stats();
+    if (!lives) {
+      $('game-over').classList.remove('hidden');
+      after(210, () => {
+        play('over');
+        after(2000, () => start(table));
+      });
+      return;
+    }
+    if (pairs === 12) {
+      after(330, celebrate);
+      return;
+    }
+    const adjusted = restorePlayablePair(cards, a, card);
+    if (adjusted) {
+      updateCard(adjusted);
+      $('message').textContent += ' En bricka vändes så att det finns ett par att hitta.';
+      after(450, () => { busy = false; });
+    } else {
+      busy = false;
+    }
+  });
+}
+
+$('home').onclick = menu;
+$('choose').onclick = menu;
+$('restart').onclick = () => { unlockAudio(); start(table); };
+$('again').onclick = () => { unlockAudio(); start(table); };
+menu();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
 </script></body></html>
