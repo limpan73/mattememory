@@ -241,21 +241,6 @@ function isMatch(a, b) {
   return a.result === b.result && a.answer !== b.answer;
 }
 
-function restorePlayablePair(deck, a, b) {
-  const remaining = deck.filter(card => !card.won);
-  const seen = new Map();
-  for (const card of remaining) {
-    if (seen.has(card.result) && seen.get(card.result) !== card.answer) return null;
-    seen.set(card.result, card.answer);
-  }
-  // With only two cards left they must already be a match before the move.
-  // Otherwise at least one remaining card was outside this move.
-  const unpicked = remaining.filter(card => card !== a && card !== b);
-  const card = unpicked[Math.floor(Math.random() * unpicked.length)];
-  if (card) card.answer = !card.answer;
-  return card ?? null;
-}
-
 function start(gameMode) {
   epoch++;
   mode = gameMode;
@@ -361,9 +346,11 @@ function pick(i) {
   first = null;
   busy = true;
   const match = isMatch(a, card);
-  for (const picked of [a, card]) {
-    picked.answer = !picked.answer;
-    updateCard(picked);
+  // Each pair flips together so its two visible sides stay opposite.
+  const turning = match ? [a, card] : cards.filter(tile => tile.result === a.result || tile.result === card.result);
+  for (const tile of turning) {
+    tile.answer = !tile.answer;
+    updateCard(tile);
   }
   moves++;
   after(450, () => {
@@ -384,7 +371,7 @@ function pick(i) {
     } else {
       streak = 0;
       lives--;
-      $('message').textContent = 'Fel par. Ett liv försvann.';
+      $('message').textContent = 'Fel par. Ett liv försvann och brickornas par vändes också.';
       play('wrong');
     }
     stats();
@@ -400,14 +387,7 @@ function pick(i) {
       after(330, celebrate);
       return;
     }
-    const adjusted = restorePlayablePair(cards, a, card);
-    if (adjusted) {
-      updateCard(adjusted);
-      $('message').textContent += ' En bricka vändes så att det finns ett par att hitta.';
-      after(450, () => { busy = false; });
-    } else {
-      busy = false;
-    }
+    busy = false;
   });
 }
 
