@@ -9,6 +9,8 @@
 #photo-status{margin:8px 0;min-height:1.5em}
 .version{margin:4px 0 0;font-size:.875rem}
 .stats{flex-wrap:wrap;gap:4px 16px}
+.bonus-status{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 16px;margin:0 0 10px;color:#ffe278;font-size:.875rem;font-weight:700}
+#bonus-timer{font-variant-numeric:tabular-nums}
 .hearts{display:inline-flex;gap:3px;color:#ff778e;font-size:1.15em;line-height:1.2}
 .heart-lost{color:#a7b3c9}
 .board{position:relative;overflow:hidden;border-radius:16px;isolation:isolate;background:#28456e}
@@ -39,14 +41,16 @@
   <button id="addition">Addition<small id="addition-record"></small></button>
   <button id="subtraction">Subtraktion<small id="subtraction-record"></small></button>
   <button id="multiplication">Multiplikation</button>
-</div><p>Para ihop ett räkneuttryck med rätt svar.</p><div class="menu-tools"><button id="sound">Ljud: på</button><button id="pick-photos">Välj bakgrundsbilder</button></div><input id="photos" class="hidden" type="file" accept="image/*" multiple><p id="photo-status" role="status"></p><p class="version">Version 9</p></section>
+</div><p>Para ihop ett räkneuttryck med rätt svar.</p><div class="menu-tools"><button id="sound">Ljud: på</button><button id="pick-photos">Välj bakgrundsbilder</button></div><input id="photos" class="hidden" type="file" accept="image/*" multiple><p id="photo-status" role="status"></p><p class="version">Version 10</p></section>
 <section id="table-menu" class="hidden">
   <h1 id="table-title" tabindex="-1">Multiplikation</h1>
   <p>Vilken tabell vill du träna på?</p>
   <div class="tables" id="tables"></div>
   <div class="actions"><button id="table-back">Tillbaka</button></div>
 </section>
-<section id="game" class="hidden"><div class="bar"><button id="home">‹ Meny</button><strong id="title"></strong><button id="restart">Börja om</button></div><div class="stats"><span id="hearts" class="hearts" role="img"></span><span id="score"></span><span id="pairs"></span><span id="trophies"></span><span id="treasure"></span></div><div class="board">
+<section id="game" class="hidden"><div class="bar"><button id="home">‹ Meny</button><strong id="title"></strong><button id="restart">Börja om</button></div><div class="stats"><span id="hearts" class="hearts" role="img"></span><span id="score"></span><span id="pairs"></span><span id="trophies"></span><span id="treasure"></span></div>
+<div class="bonus-status"><span id="bonus-timer" role="timer"></span><span id="next-bonus"></span></div>
+<div class="board">
 <img id="board-image" class="board-image hidden" alt="">
 <div id="grid" class="grid"></div>
 <div id="game-over" class="outcome hidden" role="alert">
@@ -57,7 +61,7 @@
   <div class="outcome-panel">
     <div class="trophy" aria-hidden="true">🏆</div>
     <h2 id="finish-title">Bra jobbat!</h2>
-    <p id="board-reward" class="board-reward"></p><p id="result"></p>
+    <p class="board-reward"><span id="board-reward"></span> <span id="earned-bonus"></span></p><p id="result"></p>
     <div class="actions"><button id="again">Spela igen</button><button id="choose">Välj tabell</button></div>
   </div>
 </div>
@@ -78,8 +82,11 @@ const operations = {
   [SUBTRACTION]: { title: 'Subtraktion', symbol: '−', spoken: 'minus', reward: [5, 15] }
 };
 const multiplicationReward = [10, 20];
+const BONUS_WINDOW_MS = 2 * 60 * 60 * 1000;
+const BONUS_STEP = 5;
 let mode = 1, cards = [], first = null, busy = false, epoch = 0;
 let score = 0, pairs = 0, moves = 0, streak = 0, lives = 3, trophies = 0, treasure = 0;
+let boardBonus = 0, bonusDeadline = 0, bonusTimer;
 let audio, audioReady, sound = load('sound', true);
 let photos = [], lastPhoto, photoUrl;
 
@@ -209,6 +216,7 @@ function showScreen(active) {
 }
 
 function menu() {
+  resetBonusIfBoardAbandoned();
   epoch++;
   for (const gameMode of [ADDITION, SUBTRACTION]) {
     const best = load('best' + gameMode, 0);
@@ -281,6 +289,7 @@ function start(gameMode) {
   busy = false;
   score = pairs = moves = streak = 0;
   lives = 3;
+  startBonusWindow();
   cards = makeCards(mode);
   $('game-over').classList.add('hidden');
   $('finish').classList.add('hidden');
@@ -333,13 +342,46 @@ function stats() {
   $('treasure').textContent = 'Skatt: ' + treasure + ' kr';
 }
 
+function showBonusStatus() {
+  const seconds = Math.max(0, Math.ceil((bonusDeadline - Date.now()) / 1000));
+  if (!seconds) {
+    clearInterval(bonusTimer);
+    bonusDeadline = 0;
+    boardBonus = 0;
+  }
+  const hours = Math.floor(seconds / 3600);
+  const minutes = String(Math.floor(seconds / 60) % 60).padStart(2, '0');
+  const remainder = String(seconds % 60).padStart(2, '0');
+  $('bonus-timer').textContent = 'Tid kvar: ' + hours + ':' + minutes + ':' + remainder;
+  $('next-bonus').textContent = 'Bonus vid nästa vinst: +' + boardBonus + ' kr';
+}
+
+function startBonusWindow() {
+  showBonusStatus();
+  if (bonusDeadline) return;
+  bonusDeadline = Date.now() + BONUS_WINDOW_MS;
+  bonusTimer = setInterval(showBonusStatus, 1000);
+  showBonusStatus();
+}
+
+function resetBonusIfBoardAbandoned() {
+  if (!$('game').classList.contains('hidden') && lives > 0 && pairs < 12) {
+    boardBonus = 0;
+    showBonusStatus();
+  }
+}
+
 function celebrate() {
+  showBonusStatus();
   const [min, max] = operations[mode]?.reward ?? multiplicationReward;
-  const reward = min + Math.floor(Math.random() * (max - min + 1));
+  const reward = min + Math.floor(Math.random() * (max - min + 1)) + boardBonus;
   treasure += reward;
   trophies++;
   stats();
   $('board-reward').textContent = 'Du hittade en skatt värd ' + reward + ' kr!';
+  $('earned-bonus').textContent = boardBonus ? '(+' + boardBonus + ' kr i bonus)' : '';
+  if (bonusDeadline) boardBonus += BONUS_STEP;
+  showBonusStatus();
   const best = load('best' + mode, 0);
   save('best' + mode, Math.max(best, score));
   $('result').textContent = score + ' poäng · ' + moves + ' försök' + (score > best ? ' · Nytt rekord!' : '');
@@ -411,6 +453,8 @@ function pick(i) {
     }
     stats();
     if (!lives) {
+      bonusDeadline = 0;
+      showBonusStatus();
       $('game-over').classList.remove('hidden');
       after(210, () => {
         play('over');
@@ -432,7 +476,7 @@ $('table-back').onclick = () => { menu(); $('multiplication').focus(); };
 $('multiplication').onclick = chooseTable;
 $('addition').onclick = () => { unlockAudio(); start(ADDITION); };
 $('subtraction').onclick = () => { unlockAudio(); start(SUBTRACTION); };
-$('restart').onclick = () => { unlockAudio(); start(mode); };
+$('restart').onclick = () => { resetBonusIfBoardAbandoned(); unlockAudio(); start(mode); };
 $('again').onclick = () => { unlockAudio(); start(mode); };
 menu();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
